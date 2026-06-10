@@ -1,0 +1,316 @@
+Gemini와의 대화
+mbti 웹 페이지 하나 만들어줘, 16가지성격에 대해서 재미있게 결과를 해결할 수 있고,질문은 1차 개발이라서 간결하게 32개로 구성하고,결과의 성격에 장단점, 재미잇는 이모지 캐릭터도 표현하는 프로그램을 개발해줘
+
+1차 개발(MVP) 버전에 딱 맞춘 깔끔하고 직관적인 MBTI 테스트 웹 페이지 코드입니다.
+
+HTML 파일 하나에 디자인(CSS)과 로직(JavaScript)을 모두 포함하고 있어서, 코드를 복사해 .html 파일(예: mbti.html)로 저장한 뒤 더블클릭하면 브라우저에서 바로 실행됩니다.
+
+질문은 MBTI의 4가지 지표(E/I, S/N, T/F, J/P)를 판별할 수 있도록 지표당 8문항씩 총 32문항으로 구성했고, 결과 화면에는 재미있는 이모지 캐릭터와 성격별 장단점이 노출되도록 구현했습니다.
+
+💻 MBTI 테스트 웹 페이지 코드
+HTML
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ 초간단 이모지 MBTI 테스트 ⚡</title>
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --background-color: #f9f9fb;
+            --card-color: #ffffff;
+            --text-color: #2d3436;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: var(--card-color);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        /* 공통 버튼 스타일 */
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        /* 페이지 컨트롤 */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* 시작 페이지 */
+        .start-emoji { font-size: 64px; margin-bottom: 20px; animation: bounce 2s infinite; }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* 진행 바 */
+        .progress-container {
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            height: 8px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+        .progress-bar {
+            background-color: var(--primary-color);
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        /* 질문 페이지 */
+        .question-text {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            word-break: keep-all;
+            line-height: 1.4;
+        }
+        .answer-btn {
+            background-color: #f1f2f6;
+            color: var(--text-color);
+            text-align: left;
+            padding: 20px;
+        }
+        .answer-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* 결과 페이지 */
+        .result-emoji { font-size: 80px; margin: 20px 0; }
+        .result-mbti { font-size: 32px; font-weight: 900; color: var(--primary-color); }
+        .result-title { font-size: 20px; font-weight: bold; margin-bottom: 30px; }
+        
+        .box {
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .box h3 { margin-top: 0; font-size: 16px; color: #4b4b4b; }
+        .box ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="start-page" class="page active">
+            <div class="start-emoji">🧠</div>
+            <h2>초간단 지표 MBTI 테스트</h2>
+            <p style="color: #7f8c8d; margin-bottom: 40px;">32개의 문항으로 알아보는<br>나의 진짜 이모지 성격 캐릭터는?</p>
+            <button onclick="startTest()">테스트 시작하기</button>
+        </div>
+
+        <div id="question-page" class="page">
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div id="question-number" style="color: var(--primary-color); font-weight: bold; margin-bottom: 10px;">1/32</div>
+            <div id="question-text" class="question-text">질문 텍스트가 들어가는 곳입니다.</div>
+            <button class="answer-btn" onclick="selectAnswer(1)" id="ans1">선택지 1</button>
+            <button class="answer-btn" onclick="selectAnswer(2)" id="ans2">선택지 2</button>
+        </div>
+
+        <div id="result-page" class="page">
+            <div class="result-emoji" id="result-emoji">🤠</div>
+            <div class="result-mbti" id="result-mbti">ENFP</div>
+            <div class="result-title" id="result-title">재기발랄한 활동가</div>
+            
+            <div class="box">
+                <h3>👍 이런 장점이 있어요!</h3>
+                <ul id="result-pros"></ul>
+            </div>
+            
+            <div class="box">
+                <h3>👎 이런 점은 조심하세요!</h3>
+                <ul id="result-cons"></ul>
+            </div>
+
+            <button onclick="restartTest()" style="background-color: #2d3436; margin-top: 10px;">다시 테스트하기</button>
+        </div>
+    </div>
+
+    <script>
+        // 32개 간결한 질문 데이터 (E/I, S/N, T/F, J/P 각 8문항씩)
+        const questions = [
+            // E vs I (1~8)
+            { type: "EI", q: "주말에 에너지를 충전하는 방법은?", a1: "친구들을 만나서 수다 떨기", a2: "집에서 혼자 넷플릭스 보기" },
+            { type: "EI", q: "새로운 모임에 갔을 때 나는?", a1: "먼저 말을 걸며 분위기를 주도한다", a2: "누군가 말을 걸어줄 때까지 기다린다" },
+            { type: "EI", q: "팀 프로젝트를 할 때 선호하는 방식은?", a1: "다 같이 모여서 아이디어를 회의하기", a2: "각자 맡은 파트를 혼자 작업하기" },
+            { type: "EI", q: "전화가 올 때 나의 반응은?", a1: "반갑게 바로 전화를 받는다", a2: "무슨 일인지 카톡으로 오면 좋겠다고 생각한다" },
+            { type: "EI", q: " 스트레스를 많이 받았을 때는?", a1: "밖으로 나가서 사람들과 소통한다", a2: "방 문을 닫고 혼자만의 시간을 갖는다" },
+            { type: "EI", q: "내 생각이나 감정을 표현할 때?", a1: "글보다는 말로 표현하는 게 편하다", a2: "말보다는 글로 정리해서 쓰는 게 편하다" },
+            { type: "EI", q: "사람들이 많은 핫플레이스에 가면?", a1: "북적북적한 에너지를 즐긴다", a2: "금방 기가 빨려서 집에 가고 싶다" },
+            { type: "EI", q: "친구를 만날 때 나는 보통?", a1: "여러 명 모이는 왁자지껄한 자리가 좋다", a2: "조용하게 1대1로 만나는 게 좋다" },
+
+            // S vs N (9~16)
+            { type: "SN", q: "영화나 드라마를 볼 때 내가 하는 생각은?", a1: "스토리나 연출 자체를 집중해서 본다", a2: "내가 저 상황이라면 어떨지 온갖 상상을 한다" },
+            { type: "SN", q: "새로운 전자기기를 샀을 때 나는?", a1: "설명서를 꼼꼼히 읽어본다", a2: "이것저것 대충 만져보며 직감으로 익힌다" },
+            { type: "SN", q: "길을 설명해 줄 때 나는?", a1: "이 골목에서 우회전해서 100m 직진하세요", a2: "쭉 가다가 이쁜 카페 보이면 우회전 하세요" },
+            { type: "SN", q: "사과라는 단어를 들으면 떠오르는 것은?", a1: "빨갛고 맛있는 과일, 아삭함", a2: "스티브 잡스, 뉴턴, 백설공주" },
+            { type: "SN", q: "일을 할 때 선호하는 매뉴얼은?", a1: "기존에 해오던 검증된 정확한 방식", a2: "기존 방식을 탈피한 새로운 시도" },
+            { type: "SN", q: "멍 때릴 때 내 머릿속은?", a1: "진짜 아무 생각도 안 하고 있다", a2: "만약에 좀비 사태가 터지면 어떡하지? (상상 중)" },
+            { type: "SN", q: "친구의 인스타그램 피드를 볼 때?", a1: "사진 속에 있는 장소나 음식에 눈이 간다", a2: "친구가 느낀 감정이나 분위기에 눈이 간다" },
+            { type: "SN", q: "시험이나 면접을 앞두고 있을 때?", a1: "당장 앞에 놓인 공부와 준비에 집중한다", a2: "떨어졌을 때, 붙었을 때의 시나리오를 구상한다" },
+
+            // T vs F (17~24)
+            { type: "TF", q: "친구가 '나 슬퍼서 빵 샀어'라고 했다. 나의 대답은?", a1: "무슨 빵 샀는데?", a2: "왜 슬펐어? 무슨 일 있어?" },
+            { type: "TF", q: "친구가 고민을 털어놓을 때 나는?", a1: "해결 방안이나 팩트를 짚어준다", a2: "친구의 마음에 공감하고 위로해 준다" },
+            { type: "TF", q: "더 크게 상처받는 말은?", a1: "너 일 처리를 왜 그렇게 해?", a2: "너한테 좀 실망이다" },
+            { type: "TF", q: "영화나 책을 보고 눈물을 흘리는 편인가요?", a1: "거의 울지 않거나, 논리적으로 슬퍼야 운다", a2: "감정에 이입되어 자주 눈물을 흘린다" },
+            { type: "TF", q: "조별 과제에서 무임승차자가 있다면?", a1: "교수님께 바로 말하고 명단에서 제외한다", a2: "사정이 있겠지 하며 눈치 보다가 끙끙 앓는다" },
+            { type: "TF", q: "칭찬을 들을 때 더 기분 좋은 것은?", a1: "너 진짜 똑똑하고 능력 있다", a2: "너랑 있으면 마음이 편해지고 좋아" },
+            { type: "TF", q: "친구가 아프다고 연락이 왔을 때?", a1: "약은 먹었어? 병원은 갔어?", a2: "많이 아파? 서럽겠다 안 아파야 할 텐데" },
+            { type: "TF", q: "의견이 대립할 때 대처하는 법은?", a1: "누구 말이 맞는지 끝까지 논리적으로 따진다", a2: "서로 감정 상하지 않게 둥글게 적당히 타협한다" },
+
+            // J vs P (25~32)
+            { type: "JP", q: "여행 계획을 세울 때 나의 스타일은?", a1: "시간대별, 동선별로 엑셀에 정리한다", a2: "큰 틀(지역)만 정하고 당일 끌리는 곳으로 간다" },
+            { type: "JP", q: "과제나 업무의 마감일이 다가올 때?", a1: "미리 계획을 세워 여유 있게 끝낸다", a2: "미루고 미루다 벼락치기로 끝낸다" },
+            { type: "JP", q: "약속 장소에 나갈 때 나는?", a1: "늦지 않게 도착 시간을 계산해서 출발한다", a2: "준비하다 보니 아슬아슬하게 출발한다" },
+            { type: "JP", q: "내 방 책상이나 인테리어 상태는?", a1: "물건들이 제자리에 잘 정리되어 있다", a2: "어질러져 있지만 나만의 규칙이 있어 찾을 수 있다" },
+            { type: "JP", q: "갑작스러운 번개 모임 제안이 들어온다면?", a1: "내 스케줄이 꼬여서 조금 부담스럽다", a2: "오! 좋아! 마침 심심했는데 당장 나간다" },
+            { type: "JP", q: "일을 시작하기 전에 나는?", a1: "투두 리스트(To-do list)를 먼저 적는다", a2: "일단 손에 잡히는 것부터 먼저 시작한다" },
+            { type: "JP", q: "음식점에 가기 전에 주로 하는 행동은?", a1: "미리 맛집 리스트와 리뷰를 다 검색해 둔다", a2: "가서 근처에 보이고 맛있어 보이면 들어간다" },
+            { type: "JP", q: "예상치 못한 변수가 생겼을 때?", a1: "스트레스를 받고 멘붕이 온다", a2: "그럴 수도 있지 하며 유연하게 대처한다" }
+        ];
+
+        // 16가지 성격 결과 데이터 (이모지, 타이틀, 장단점)
+        const mbtiResults = {
+            ISTJ: { emoji: "🧐", title: "청렴결백한 논리주의자", pros: ["철저한 시간 엄수", "뛰어난 책임감", "강한 현실 감각"], cons: ["변화를 싫어함", "다소 고집이 셈", "공감 능력이 부족해 보임"] },
+            ISFJ: { emoji: "😇", title: "용감한 수호자", pros: ["타인을 잘 챙김", "인내심이 강함", "꼼꼼하고 헌신적"], cons: ["자기주장을 잘 못함", "스트레스를 쌓아둠", "거절을 어려워함"] },
+            INFJ: { emoji: "🔮", title: "선의의 옹호자", pros: ["깊은 통찰력", "공감 능력 최고", "강한 신념"], cons: ["완벽주의 성향", "마음의 문을 열기 힘듦", "생각이 너무 많음"] },
+            INTJ: { emoji: "🧠", title: "용의주도한 전략가", pros: ["전략적 분석력", "독립심이 강함", "높은 지적 호기심"], cons: ["냉정해 보임", "타인의 감정에 무디며", "개인주의 성향 강함"] },
+            ISTP: { emoji: "🛠️", title: "만능 재주꾼", pros: ["적응력이 뛰어남", "뛰어난 상황 대처", "쿨하고 객관적"], cons: ["감정 표현이 서툶", "금방 지루해함", "자발적 아웃사이더"] },
+            ISFP: { emoji: "🎨", title: "호기심 많은 예술가", pros: ["따뜻하고 친절함", "미적 감각 뛰어남", "융통성 있음"], cons: ["결단력이 다소 부족", "추진력이 약함", "경쟁을 싫어함"] },
+            INFP: { emoji: "🦄", title: "열정적인 중재자", pros: ["풍부한 상상력", "따뜻한 마음씨", "이상주의자"], cons: ["유리멘탈 소유자", "현실 도피 성향", "비판에 쉽게 상처받음"] },
+            INTP: { emoji: "🔬", title: "논리적인 사색가", pros: ["분석적이고 논리적", "창의적 아이디어", "주관이 뚜렷"], cons: ["사회성이 조금 부족", "행동보다 생각이 앞섬", "설명이 너무 장황함"] },
+            ESTP: { emoji: "🏃", title: "수완 좋은 활동가", pros: ["넘치는 에너지", "스릴과 도전 즐김", "뛰어난 친화력"], cons: ["충동적인 행동", "진지함이 부족함", "끈기가 조금 부족함"] },
+            ESFP: { emoji: "🎉", title: "자유로운 영혼의 연예인", pros: ["인생 즐겁게 삶", "분위기 메이커", "유머 감각 최고"], cons: ["건망증이 심함", "계획성이 부족함", "귀가 얇은 편"] },
+            ENFP: { emoji: "🤠", title: "재기발랄한 활동가", pros: ["열정적이고 긍정적", "사람을 잘 모음", "공감 능력 짱"], cons: ["시작은 좋으나 끝맺음 약함", "금방 싫증 냄", "생각이 산만함"] },
+            ENTP: { emoji: "🎤", title: "뜨거운 논쟁을 즐기는 변론가", pros: ["두뇌 회전이 빠름", "말을 잘함", "당당하고 도전적"], cons: ["말싸움을 자초함", "끈기 부족", "윗사람과 마찰 잦음"] },
+            ESTJ: { emoji: "👔", title: "엄격한 관리자", pros: ["탁월한 리더십", "체계적이고 효율적", "의리가 있음"], cons: ["독단적인 경향", "지나치게 현실적", "융통성이 부족함"] },
+            ESFJ: { emoji: "🤝", title: "사교적인 외교관", pros: ["친절하고 사교적", "타인을 잘 배려함", "조화를 중시함"], cons: ["남의 시선을 과하게 의식", "비판에 취약함", "거절당하면 크게 상처"] },
+            ENFJ: { emoji: "☀️", title: "정의로운 사회운동가", pros: ["이타적이고 따뜻함", "말과 소통 능력 만렙", "사람들을 이끄는 힘"], cons: ["타인에게 상처 잘 받음", "과한 오지랖", "자신을 잘 안 돌봄"] },
+            ENTJ: { emoji: "👑", title: "대담한 통솔자", pros: ["강력한 리더십", "목표 달성 능력", "결단력 있음"], cons: ["지나치게 냉정함", "타인을 지배하려 함", "참을성이 부족함"] }
+        };
+
+        let currentIdx = 0;
+        let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+
+        function startTest() {
+            document.getElementById('start-page').classList.remove('active');
+            document.getElementById('question-page').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentIdx >= questions.length) {
+                showResult();
+                return;
+            }
+
+            // 게이지 바 및 문제 번호 세팅
+            const progress = (currentIdx / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('question-number').innerText = `${currentIdx + 1}/${questions.length}`;
+
+            // 질문 내용 세팅
+            const currentQ = questions[currentIdx];
+            document.getElementById('question-text').innerText = currentQ.q;
+            document.getElementById('ans1').innerText = currentQ.a1;
+            document.getElementById('ans2').innerText = currentQ.a2;
+        }
+
+        function selectAnswer(ansNum) {
+            const currentQ = questions[currentIdx];
+            const type = currentQ.type; // "EI", "SN", "TF", "JP"
+
+            if (ansNum === 1) {
+                scores[type[0]]++; // E, S, T, J 점수 상승
+            } else {
+                scores[type[1]]++; // I, N, F, P 점수 상승
+            }
+
+            currentIdx++;
+            showQuestion();
+        }
+
+        function showResult() {
+            document.getElementById('question-page').classList.remove('active');
+            document.getElementById('result-page').classList.add('active');
+
+            // 점수 계산을 기반으로 MBTI 조합
+            let mbti = "";
+            mbti += scores.E >= scores.I ? "E" : "I";
+            mbti += scores.S >= scores.N ? "S" : "N";
+            mbti += scores.T >= scores.F ? "T" : "F";
+            mbti += scores.J >= scores.P ? "J" : "P";
+
+            const result = mbtiResults[mbti];
+
+            // 데이터 맵핑
+            document.getElementById('result-emoji').innerText = result.emoji;
+            document.getElementById('result-mbti').innerText = mbti;
+            document.getElementById('result-title').innerText = result.title;
+
+            // 장점 리스트업
+            const prosList = document.getElementById('result-pros');
+            prosList.innerHTML = "";
+            result.pros.forEach(pro => {
+                prosList.innerHTML += `<li>${pro}</li>`;
+            });
+
+            // 단점 리스트업
+            const consList = document.getElementById('result-cons');
+            consList.innerHTML = "";
+            result.cons.forEach(con => {
+                consList.innerHTML += `<li>${con}</li>`;
+            });
+        }
+
+        function restartTest() {
+            currentIdx = 0;
+            scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+            document.getElementById('result-page').classList.remove('active');
+            document.getElementById('start-page').classList.add('active');
+        }
+    </script>
+</body>
+</html>
